@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>MiPresupuesto | Finanzas personales</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#inicio"><span class="brand-icon">M</span><span>MiPresupuesto<small>Finanzas personales</small></span></a>
+    <p class="nav-label">GESTIÓN PERSONAL</p>
+    <nav aria-label="Navegación">
+      <a href="#inicio" class="active"><span>▦</span> Resumen</a>
+      <a href="#registro"><span>＋</span> Registrar gasto</a>
+      <a href="#presupuestos"><span>◎</span> Presupuestos</a>
+      <a href="#historial"><span>☷</span> Historial</a>
+      <a href="#reporte"><span>↗</span> Reporte mensual</a>
+    </nav>
+    <div class="sidebar-footer"><span class="online"></span> Servidor local <small>Java · Spring Boot · SQLite</small></div>
+  </aside>
+  <main id="inicio">
+    <header class="topbar">
+      <div><span class="eyebrow">MI ESPACIO FINANCIERO</span><h1>Resumen mensual</h1><p>Organiza tus gastos y mantén el control de tu presupuesto.</p></div>
+      <div class="profile"><span class="avatar">CC</span><div><strong id="author">Cristian Cuestas Chura</strong><small>Finanzas personales</small></div></div>
+    </header>
+    <section class="monthbar">
+      <div><span class="eyebrow">PERIODO DE CONSULTA</span><label for="month">Selecciona el mes</label></div>
+      <input id="month" type="month" required>
+    </section>
+    <section class="metrics" aria-label="Indicadores mensuales">
+      <article class="metric"><span>Presupuesto total definido</span><strong id="totalBudget">—</strong><small>Presupuestos de las categorías</small></article>
+      <article class="metric"><span>Gastos del mes</span><strong id="totalSpent">—</strong><small id="expenseCount">Cargando...</small></article>
+      <article class="metric"><span>Saldo con presupuesto</span><strong id="remaining">—</strong><small>Solo categorías presupuestadas</small></article>
+      <article class="metric"><span>Categorías en alerta</span><strong id="alerts">—</strong><small id="alertThreshold">Umbral de alerta</small></article>
+    </section>
+    <div id="globalMessage" class="notice" role="status" aria-live="polite" hidden></div>
+    <section class="panel">
+      <div class="section-heading"><div><span class="eyebrow">ANÁLISIS DEL MES</span><h2>Gastos por categoría</h2></div><span class="legend"><i></i> Consumo</span></div>
+      <div class="chart" id="chart"><p class="muted">Cargando datos...</p></div>
+      <p class="muted chart-note">Las barras comparan el total gastado entre las cinco categorías. Los estados y saldos provienen del núcleo del sistema.</p>
+    </section>
+    <section class="two-column">
+      <article class="panel" id="registro">
+        <div class="section-heading"><div><span class="eyebrow">NUEVA TRANSACCIÓN</span><h2>Registrar gasto</h2></div><span class="section-icon">＋</span></div>
+        <form id="expenseForm">
+          <label for="expenseCategory">Categoría</label><select id="expenseCategory" required></select>
+          <div class="form-grid"><div><label for="expenseAmount">Monto (Bs)</label><input id="expenseAmount" type="number" step="any" required placeholder="0.00"><small id="maxAmount"></small></div><div><label for="expenseDate">Fecha</label><input id="expenseDate" type="date" required></div></div>
+          <label for="expenseDescription">Descripción</label><input id="expenseDescription" required placeholder="Ej. Almuerzo, pasajes, material">
+          <button class="primary" type="submit">Registrar gasto</button>
+          <div class="notice" id="expenseMessage" role="status" aria-live="polite" hidden></div>
+        </form>
+      </article>
+      <article class="panel" id="presupuestos">
+        <div class="section-heading"><div><span class="eyebrow">PLANIFICACIÓN</span><h2>Definir presupuesto</h2></div><span class="section-icon">◎</span></div>
+        <form id="budgetForm">
+          <label for="budgetCategory">Categoría</label><select id="budgetCategory" required></select>
+          <label for="budgetAmount">Presupuesto mensual (Bs)</label><input id="budgetAmount" type="number" step="any" required placeholder="0.00">
+          <p class="hint">Este presupuesto se aplica a todos los meses. Puedes modificarlo cuando lo necesites.</p>
+          <button class="primary" type="submit">Guardar presupuesto</button>
+          <div class="notice" id="budgetMessage" role="status" aria-live="polite" hidden></div>
+        </form>
+      </article>
+    </section>
+    <section class="panel" id="reporte">
+      <div class="section-heading"><div><span class="eyebrow">CONTROL PRESUPUESTARIO</span><h2>Resumen por categoría</h2></div><div class="actions"><button id="reportText" class="secondary" type="button">Texto</button><button id="reportJson" class="secondary" type="button">JSON</button></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Categoría</th><th>Presupuesto</th><th>Gastado</th><th>Restante</th><th>Estado</th></tr></thead><tbody id="summaryRows"></tbody></table></div>
+    </section>
+    <section class="panel" id="historial">
+      <div class="section-heading"><div><span class="eyebrow">MOVIMIENTOS</span><h2>Historial de gastos</h2></div><div class="filter"><label for="filter">Filtrar categoría</label><select id="filter"><option value="">Todas las categorías</option></select></div></div>
+      <div class="table-wrap"><table><thead><tr><th>Fecha</th><th>Descripción</th><th>Categoría</th><th>Monto</th></tr></thead><tbody id="historyRows"></tbody></table></div>
+    </section>
+    <footer>MiPresupuesto · Proyecto académico de Clean Architecture <span>Los datos se guardan localmente.</span></footer>
+  </main>
+  <dialog id="reportDialog"><div class="section-heading"><h2 id="reportTitle">Reporte mensual</h2><button id="closeReport" class="secondary" type="button">Cerrar</button></div><pre id="reportContent"></pre></dialog>
+</body>
+</html>
