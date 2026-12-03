@@ -1,0 +1,36 @@
+name: Java CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Show tool versions
+        run: |
+          java -version
+          mvn -version
+      - name: Run business and integration tests
+        run: mvn -B -Dtest=UseCasesTest,SqliteRepositoryTest,PresenterTest test
+      - name: Check formatting and lint
+        run: mvn -B spotless:check checkstyle:check
+      - name: Verify dependency rule
+        run: mvn -B -Dtest=ArchitectureTest test
+      - name: Build executable JAR
+        run: mvn -B -DskipTests package
+      - name: Smoke test the console
+        run: printf '0\n' | java -jar target/mi-presupuesto-1.0.0.jar
