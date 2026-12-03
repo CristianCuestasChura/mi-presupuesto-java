@@ -10,14 +10,14 @@ DefineBudget, RegisterExpense, ListExpenses and MonthlySummary orchestrate the d
 
 ## Adapters
 
-InMemoryExpenseRepository implements the port for unit tests and optional demonstrations. SqliteExpenseRepository implements persistence through a JDBC DataSource; decimal amounts are stored as text to avoid binary rounding. ConsoleController translates inputs into DTOs. ExpensePresenter renders the use case outputs in text or JSON.
+InMemoryExpenseRepository implements the port for unit tests and optional demonstrations. SqliteExpenseRepository implements persistence through a JDBC DataSource; decimal amounts are stored as text to avoid binary rounding. ConsoleController translates inputs into DTOs. ExpensePresenter renders the use case outputs in text or JSON. RestExpenseController maps HTTP requests to the same DTOs and use cases, delegates presentation, and converts errors into HTTP responses.
 
 ## Infrastructure
 
-Main creates the DataSource, repository, use cases, presenter and console controller in one place. It selects SQLite by default and can select the in-memory adapter by argument.
+Main creates the DataSource, repository, use cases, presenter and console or REST controller in one place. It starts Spring Boot only in web mode; static assets are served from resources/static. It selects SQLite by default and can select the in-memory adapter by configuration.
 
 The dependency rule points inward. ArchitectureTest checks domain and application dependencies automatically with ArchUnit.
 
 ## Limitations
 
-The program is a local, single-user console application. It does not implement simultaneous multi-process registration, authentication, currency conversion or network services because those are not part of the practice.
+The program is a local, single-user application with console and browser interfaces. The web adapter serializes its requests within one process; run only one application process against the database. It does not implement simultaneous multi-process registration, authentication, currency conversion or network services because those are not part of the practice.

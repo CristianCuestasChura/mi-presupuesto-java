@@ -24,13 +24,39 @@ jobs:
         run: |
           java -version
           mvn -version
-      - name: Run business and integration tests
-        run: mvn -B -Dtest=UseCasesTest,SqliteRepositoryTest,PresenterTest test
+      - name: Run business, persistence and HTTP integration tests
+        run: mvn -B -Dtest=UseCasesTest,SqliteRepositoryTest,PresenterTest,WebApiTest test
       - name: Check formatting and lint
         run: mvn -B spotless:check checkstyle:check
+      - name: Check dashboard JavaScript syntax
+        run: node --check src/main/resources/static/app.js
       - name: Verify dependency rule
         run: mvn -B -Dtest=ArchitectureTest test
       - name: Build executable JAR
         run: mvn -B -DskipTests package
       - name: Smoke test the console
-        run: printf '0\n' | java -jar target/mi-presupuesto-1.0.0.jar
+        run: printf '0\n' | java -jar target/mi-presupuesto-1.0.0.jar --memory
+      - name: Smoke test packaged web server and persistent database
+        shell: bash
+        run: |
+          java -jar target/mi-presupuesto-1.0.0.jar --web --app.database="$RUNNER_TEMP/web-smoke.db" > web.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true; cat web.log' EXIT
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:8080/api/config > /tmp/config.json; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8080/ | grep -q MiPresupuesto
+          curl -fsS http://127.0.0.1:8080/api/config | python3 -c 'import json,sys; d=json.load(sys.stdin); assert d["alertPercent"] == 74'
+          curl -fsS -H 'Content-Type: application/json' -d '{"category":"SALUD","amount":100}' http://127.0.0.1:8080/api/budgets
+          curl -fsS -H 'Content-Type: application/json' -d '{"category":"SALUD","amount":74,"date":"2026-06-01","description":"Smoke test"}' http://127.0.0.1:8080/api/expenses | python3 -c 'import json,sys; assert json.load(sys.stdin)["alert"] == "CERCA DEL LÍMITE"'
+          test -s "$RUNNER_TEMP/web-smoke.db"
+          kill "$pid"
+          wait "$pid" || true
+          java -jar target/mi-presupuesto-1.0.0.jar --web --app.database="$RUNNER_TEMP/web-smoke.db" >> web.log 2>&1 &
+          pid=$!
+          for i in {1..40}; do
+            if curl -fsS http://127.0.0.1:8080/api/config > /tmp/config.json; then break; fi
+            sleep 1
+          done
+          curl -fsS 'http://127.0.0.1:8080/api/expenses?month=2026-06&category=SALUD' | python3 -c 'import json,sys; d=json.load(sys.stdin); assert len(d) == 1 and d[0]["amount"] == 74'

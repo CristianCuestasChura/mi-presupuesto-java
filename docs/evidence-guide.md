@@ -15,3 +15,7 @@ Use real screenshots from your own computer and GitHub. Do not fabricate install
 11. Questionnaire: answer the five assignment questions in your own words based on the implementation and what you learned.
 
 Every screenshot should be legible and include the clock or an identifying element on your own system. Use the required PDF filename: Practica1_Apellido_Nombre.pdf.
+
+## Web extension evidence
+
+Record the later commits that add Spring Boot, REST, dashboard and HTTP tests. Capture the server starting on localhost, the browser dashboard, the four use cases and both report formats. Include a restart demonstration using the same SQLite file. The console remains available; both interfaces use the same core. Describe the actual order of the changes and do not present the web extension as part of the original console implementation.

@@ -4,7 +4,7 @@ A personal expense tracker written in Java using Clean Architecture.
 
 **Author:** Cristian Cuestas Chura
 
-The Spanish-language console allows users to define monthly budgets, register expenses, list expenses by month and optional category, and view a monthly summary. Amounts are expressed in Bolivianos (Bs). No web server or database server is required.
+The Spanish-language local web dashboard and console allow users to define monthly budgets, register expenses, list expenses by month and optional category, and view a monthly summary. Amounts are expressed in Bolivianos (Bs). Spring Boot provides the embedded HTTP server; no external web server, database server, Node.js or hosting service is required.
 
 ## Requirements
 
@@ -18,12 +18,13 @@ Check your actual installed versions with `java -version`, `mvn -version`, and `
 | Dependency or tool | Version | Purpose |
 | --- | --- | --- |
 | SQLite JDBC | 3.46.1.0 | Embedded persistent database |
-| Jackson Databind | 2.17.2 | JSON presentation |
-| JUnit Jupiter | 5.11.0 | Automated tests |
+| Spring Boot | 3.5.16 | Embedded HTTP server, REST API and dependency management |
+| Jackson Databind | Managed by Spring Boot 3.5.16 | JSON presentation |
+| JUnit Jupiter | Managed by Spring Boot 3.5.16 | Automated tests |
 | ArchUnit | 1.3.0 | Dependency rule verification |
 | Spotless Maven Plugin | 2.43.0 | Source whitespace formatting |
 | Maven Checkstyle Plugin | 3.5.0 | Java linting |
-| Maven Shade Plugin | 3.6.0 | Executable JAR packaging |
+| Spring Boot Maven Plugin | 3.5.16 | Executable JAR packaging |
 
 ## Installation and execution
 
@@ -31,12 +32,24 @@ Check your actual installed versions with `java -version`, `mvn -version`, and `
 git clone https://github.com/CristianCuestasChura/mi-presupuesto-java.git
 cd mi-presupuesto-java
 mvn clean verify
-java -jar target/mi-presupuesto-1.0.0.jar
+java -jar target/mi-presupuesto-1.0.0.jar --web
 ```
 
 Maven downloads all required dependencies automatically. No environment variables, credentials or database setup are required. The application creates the `data/expenses.db` file automatically and preserves expenses and budgets between executions. Database files are ignored by Git.
 
-Optional startup arguments:
+Open [http://localhost:8080](http://localhost:8080) in your browser. The server binds to 127.0.0.1 by default and is intended for local use. Stop it with Ctrl+C. If port 8080 is busy, add `--server.port=8081` and open the corresponding URL.
+
+For development without packaging, use `mvn spring-boot:run "-Dspring-boot.run.arguments=--web"`. The dashboard uses locally bundled HTML, CSS and JavaScript; no CDN or frontend build is required.
+
+To run the original console instead:
+
+```sh
+java -jar target/mi-presupuesto-1.0.0.jar
+```
+
+Both interfaces use the same SQLite file by default. Run one mode at a time. The web server can use a different database with `--app.database=data/demo.db` or disposable memory with `--app.memory=true`.
+
+Optional console startup arguments:
 
 ```sh
 java -jar target/mi-presupuesto-1.0.0.jar --json
@@ -45,6 +58,25 @@ java -jar target/mi-presupuesto-1.0.0.jar --db=data/demo.db
 ```
 
 The memory option is intended for disposable demonstrations; data is not retained. By default, SQLite is used. Menu option 5 switches the output format between text and JSON.
+
+## REST API
+
+| Method | Endpoint | Input |
+| --- | --- | --- |
+| GET | /api/config | Categories, policy constants, author and current date |
+| POST | /api/budgets | JSON: category, amount |
+| POST | /api/expenses | JSON: category, amount, date, description |
+| GET | /api/expenses?month=2026-06&category=SALUD | Optional category filter |
+| GET | /api/summary?month=2026-06 | Monthly summary |
+
+The four use case endpoints accept `format=json` (default) or `format=text`. Business input errors return HTTP 400 with a readable JSON error message. All validation and budget decisions remain in the existing core. The dashboard displays the returned statuses, category chart, monthly metrics, filtered history and text/JSON reports.
+
+PowerShell example (while the server is running):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/budgets -ContentType 'application/json' -Body '{"category":"SALUD","amount":100}'
+Invoke-RestMethod -Uri 'http://localhost:8080/api/summary?month=2026-06'
+```
 
 ## Business rules
 
@@ -86,7 +118,7 @@ mvn -Dtest=ArchitectureTest test
 mvn clean verify
 ```
 
-The test suite contains 16 use case tests, one SQLite integration test, two presenter tests and three ArchUnit rules. The integration test reopens the same temporary database and verifies persistence. The business tests use the in-memory repository.
+The test suite contains 16 use case tests, one SQLite integration test, two presenter tests, three HTTP integration tests and three ArchUnit rules. The integration test reopens the same temporary database and verifies persistence. The business tests use the in-memory repository.
 
 Spotless normalizes trailing whitespace and final newlines. Checkstyle checks imports, tabs, braces, empty statements and multiple statements on a line. ArchUnit ensures the core depends only on Java and allowed inner packages.
 
@@ -97,8 +129,9 @@ src/
   main/java/bo/mipresupuesto/
     domain/          Entities, category, status and business policy
     application/     Use cases, input/output DTOs, repository interface
-    adapters/        In-memory and SQLite repositories, console, presenter
-    infrastructure/  Main composition root, SQLite DataSource setup
+    adapters/        In-memory and SQLite repositories, console, REST controller, presenter
+    infrastructure/  Main composition root, Spring Boot and SQLite DataSource setup
+  main/resources/    Server configuration and static dashboard
   test/java/bo/mipresupuesto/
 config/              Checkstyle configuration
 docs/                Architecture and evidence guide
@@ -118,9 +151,11 @@ Arrows indicate source-code dependencies. Domain and application do not depend o
 
 ## Continuous integration
 
-GitHub Actions is configured to run business and integration tests, formatting and lint checks, ArchUnit, and executable packaging on pushes and pull requests. Inspect the Actions tab for the actual result.
+GitHub Actions is configured to run business and integration tests, formatting and lint checks, ArchUnit, HTTP integration tests, JavaScript syntax checks, packaged console/web smoke tests and executable packaging on pushes and pull requests. Inspect the Actions tab for the actual result.
 
 ## Documentation references
+
+- [Spring Boot 3.5 documentation](https://docs.spring.io/spring-boot/3.5/)
 
 - [Java 21 documentation](https://docs.oracle.com/en/java/javase/21/)
 - [Maven documentation](https://maven.apache.org/guides/)
